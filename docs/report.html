@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Abona AI Bot — Technical Report</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  /* ── Variables ─────────────────────────────────────── */
+  :root {
+    --pink:    #e11d48;
+    --pink-lt: #fde7ec;
+    --dark:    #111827;
+    --mid:     #374151;
+    --muted:   #6b7280;
+    --border:  #e5e7eb;
+    --bg:      #f9fafb;
+    --white:   #ffffff;
+    --code-bg: #1e293b;
+    --code-fg: #e2e8f0;
+    --radius:  8px;
+    --shadow:  0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  }
+
+  /* ── Reset ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── Print ─────────────────────────────────────────── */
+  @media print {
+    .no-print { display: none !important; }
+    body { background: white; font-size: 13px; }
+    .page-break { page-break-before: always; }
+    .cover { height: auto; padding: 60px 40px; }
+    section { padding: 20px 0; }
+    pre, .mermaid { break-inside: avoid; }
+  }
+
+  /* ── Layout ─────────────────────────────────────────── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 32px; }
+  section { padding: 48px 0 32px; }
+  section + section { border-top: 1px solid var(--border); }
+
+  /* ── Print button ───────────────────────────────────── */
+  .print-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .print-bar span { font-size: 13px; color: var(--muted); }
+  .print-btn {
+    background: var(--pink); color: white; border: none;
+    padding: 8px 20px; border-radius: 6px; font-size: 13px;
+    font-weight: 600; cursor: pointer; letter-spacing: .3px;
+  }
+  .print-btn:hover { background: #be123c; }
+  body { padding-top: 52px; }
+
+  /* ── Cover Page ─────────────────────────────────────── */
+  .cover {
+    background: linear-gradient(135deg, var(--pink) 0%, #9f1239 100%);
+    color: white;
+    min-height: 340px;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 60px 32px 48px;
+    position: relative; overflow: hidden;
+  }
+  .cover::before {
+    content: "";
+    position: absolute; top: -80px; right: -80px;
+    width: 320px; height: 320px;
+    background: rgba(255,255,255,.06);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: "";
+    position: absolute; bottom: -60px; left: 40%;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,.04);
+    border-radius: 50%;
+  }
+  .cover-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; opacity: .75;
+    margin-bottom: 12px;
+  }
+  .cover h1 {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 800; line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .cover-sub {
+    font-size: 17px; opacity: .85; margin-bottom: 32px;
+    max-width: 560px;
+  }
+  .cover-meta { display: flex; gap: 32px; flex-wrap: wrap; opacity: .9; }
+  .cover-meta div { font-size: 13px; }
+  .cover-meta strong { display: block; font-size: 15px; margin-bottom: 2px; }
+
+  /* ── TOC ────────────────────────────────────────────── */
+  .toc {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin: 32px 0;
+  }
+  .toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 16px; }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin: 6px 0; }
+  .toc a { color: var(--pink); text-decoration: none; font-weight: 500; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* ── Typography ─────────────────────────────────────── */
+  h2 {
+    font-size: 24px; font-weight: 700;
+    color: var(--dark); margin-bottom: 6px;
+  }
+  h2 .num {
+    color: var(--pink); font-size: 14px; font-weight: 800;
+    letter-spacing: 1px; text-transform: uppercase;
+    display: block; margin-bottom: 4px;
+  }
+  h3 { font-size: 17px; font-weight: 700; color: var(--mid); margin: 24px 0 10px; }
+  p  { margin-bottom: 14px; color: var(--mid); }
+  ul, ol { padding-left: 22px; margin-bottom: 14px; color: var(--mid); }
+  li { margin: 5px 0; }
+  strong { color: var(--dark); }
+  a { color: var(--pink); }
+
+  /* ── Cards / Callouts ───────────────────────────────── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin: 16px 0;
+    box-shadow: var(--shadow);
+  }
+  .callout {
+    border-left: 4px solid var(--pink);
+    background: var(--pink-lt);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14px;
+    color: var(--mid);
+  }
+  .callout strong { color: var(--pink); }
+
+  /* ── Badges / Pills ─────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    background: var(--pink-lt);
+    color: var(--pink);
+    font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: .5px;
+    margin: 2px;
+  }
+  .badge.green  { background: #dcfce7; color: #15803d; }
+  .badge.blue   { background: #dbeafe; color: #1d4ed8; }
+  .badge.yellow { background: #fef9c3; color: #a16207; }
+
+  /* ── Tables ─────────────────────────────────────────── */
+  table {
+    width: 100%; border-collapse: collapse;
+    margin: 16px 0; font-size: 14px;
+  }
+  th {
+    background: var(--dark); color: white;
+    padding: 10px 14px; text-align: left;
+    font-weight: 600; font-size: 12px;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--mid); }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--bg); }
+
+  /* ── Code ───────────────────────────────────────────── */
+  code {
+    font-family: "Fira Code", "Cascadia Code", Consolas, monospace;
+    font-size: 13px; background: #f3f4f6;
+    color: var(--pink); padding: 2px 6px; border-radius: 4px;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-fg);
+    border-radius: var(--radius);
+    padding: 18px 20px; overflow-x: auto;
+    font-size: 13px; line-height: 1.6;
+    margin: 16px 0;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+
+  /* ── Diagrams ───────────────────────────────────────── */
+  .diagram-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px; margin: 20px 0;
+    overflow-x: auto;
+    text-align: center;
+    font-size: 15px;
+  }
+  /* Make all text inside Mermaid SVGs dark and legible */
+  .mermaid svg text,
+  .mermaid svg .label,
+  .mermaid svg .nodeLabel,
+  .mermaid svg .edgeLabel {
+    fill: #111827 !important;
+    color: #111827 !important;
+  }
+  .diagram-label {
+    font-size: 12px; color: var(--muted);
+    text-align: center; margin-top: 10px;
+    font-style: italic;
+  }
+  .mermaid { max-width: 100%; }
+
+  /* ── Feature Grid ───────────────────────────────────── */
+  .feature-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px; margin: 20px 0;
+  }
+  .feature-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .feature-card .icon { font-size: 22px; margin-bottom: 8px; }
+  .feature-card h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+  .feature-card p  { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* ── Screenshot ─────────────────────────────────────── */
+  .screenshot-wrap {
+    text-align: center; margin: 24px 0;
+  }
+  .screenshot-wrap img {
+    max-width: 420px; width: 100%;
+    border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.15);
+    border: 1px solid var(--border);
+  }
+  .screenshot-caption {
+    font-size: 13px; color: var(--muted);
+    margin-top: 10px; font-style: italic;
+  }
+
+  /* ── Footer ─────────────────────────────────────────── */
+  footer {
+    background: var(--dark); color: rgba(255,255,255,.6);
+    padding: 32px; text-align: center; font-size: 13px;
+    margin-top: 48px;
+  }
+  footer strong { color: white; }
+</style>
+</head>
+<body>
+
+<!-- Print bar -->
+<div class="print-bar no-print">
+  <span>Abona AI Bot — Technical Report · April 2026</span>
+  <button class="print-btn" onclick="window.print()">🖨 Save as PDF</button>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     COVER
+═════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="container">
+    <div class="cover-tag">Technical Report · v2.0 · April 2026</div>
+    <h1>Abona AI Bot</h1>
+    <p class="cover-sub">
+      An intelligent customer-support chatbot microservice built for the
+      Abona e-commerce platform — with intent detection, product search,
+      order lookup, and multilingual support.
+    </p>
+    <div class="cover-meta">
+      <div><strong>Author</strong>Hermann N'zi Ngenda</div>
+      <div><strong>Stack</strong>Python · FastAPI · MySQL · SQLite</div>
+      <div><strong>Status</strong>Standalone — Awaiting Abona Integration</div>
+      <div><strong>Date</strong>April 2026</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+═════════════════════════════════════════════════════════ -->
+<div class="toc">
+  <h2>Table of Contents</h2>
+  <ol>
+    <li><a href="#intro">Introduction &amp; Objectives</a></li>
+    <li><a href="#architecture">System Architecture</a></li>
+    <li><a href="#flow">Message Processing Flow</a></li>
+    <li><a href="#components">Component Reference</a></li>
+    <li><a href="#intents">Supported Intents</a></li>
+    <li><a href="#database">Database Design</a></li>
+    <li><a href="#session">Session Management &amp; Admin Handoff</a></li>
+    <li><a href="#api">API Reference</a></li>
+    <li><a href="#security">Security Design</a></li>
+    <li><a href="#showcase">Feature Showcase</a></li>
+    <li><a href="#integration">Integration Plan with Abona</a></li>
+    <li><a href="#roadmap">Future Roadmap</a></li>
+  </ol>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     1. INTRODUCTION
+═════════════════════════════════════════════════════════ -->
+<section id="intro">
+  <h2><span class="num">01</span>Introduction &amp; Objectives</h2>
+
+  <p>
+    The <strong>Abona AI Bot</strong> is a Python microservice that provides automated
+    customer-support chat for the Abona online shop. It handles product recommendations,
+    policy questions (shipping, returns, payment), and order status lookups — without
+    requiring any human intervention for routine queries.
+  </p>
+  <p>
+    The bot is implemented as a standalone HTTP service so it can be developed,
+    tested, and deployed independently from the main Abona Node.js/React application.
+    Integration requires only a single API call from the existing Node.js chat backend.
+  </p>
+
+  <h3>Objectives</h3>
+  <ul>
+    <li>Reduce the volume of repetitive support messages that require human response</li>
+    <li>Provide instant 24/7 answers for shipping, return, and payment policy questions</li>
+    <li>Surface relevant products in response to natural-language queries</li>
+    <li>Allow customers to check their order status without contacting support</li>
+    <li>Escalate gracefully to a human agent when the bot cannot help</li>
+  </ul>
+
+  <h3>Design Principles</h3>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">🔒</div>
+      <h4>Read-Only First</h4>
+      <p>Two independent layers prevent any accidental data modification — DB user permissions and code-level SQL inspection.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔌</div>
+      <h4>Loosely Coupled</h4>
+      <p>The bot exposes a single REST endpoint. The Node.js backend needs zero knowledge of the bot's internals.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🧱</div>
+      <h4>Zero-Setup Dev Mode</h4>
+      <p>Ships with a SQLite database pre-seeded with sample products. No MySQL needed to run locally.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🌏</div>
+      <h4>Bilingual</h4>
+      <p>Supports English and Thai keywords for all policy intents and common product queries.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     2. ARCHITECTURE
+═════════════════════════════════════════════════════════ -->
+<section id="architecture">
+  <h2><span class="num">02</span>System Architecture</h2>
+
+  <p>
+    The bot is a single Python process exposing an HTTP API. All state is kept
+    in-memory (sessions) or in the shared MySQL database (products, orders).
+    There are no queues, workers, or external dependencies beyond the database.
+  </p>
+
+  <div class="diagram-wrap">
+    <div class="mermaid">
+graph TD
+    Client["💬 Customer\nBrowser / Node.js"]
+    FastAPI["🚀 FastAPI\nmain.py · :8000"]
+    Analyzer["🧠 Analyzer\nanalyzer.py"]
+    Session["💾 Session Store\nsession.py · in-memory"]
+    Intents["📋 Intent Rules\nintents.py"]
+    Responder["📝 Responder\nresponder.py"]
+    SQLite["🗄️ SQLite\ndev / testing"]
+    MySQL["🗄️ MySQL\nabona_shop · production"]
+
+    Client -->|"POST /analyze"| FastAPI
+    FastAPI --> Session
+    FastAPI --> Analyzer
+    Analyzer --> Intents
+    Analyzer --> FastAPI
+    FastAPI -->|"search_products()"| SQLite
+    FastAPI -->|"search_products()\nlookup_order()"| MySQL
+    FastAPI --> Responder
+    Responder -->|"JSON reply"| Client
+
+    style FastAPI fill:#e11d48,color:#fff,stroke:#be123c
+    style Client fill:#1e293b,color:#fff,stroke:#0f172a
+    style MySQL fill:#0ea5e9,color:#fff,stroke:#0284c7
+    style SQLite fill:#64748b,color:#fff,stroke:#475569
+    </div>
+    <p class="diagram-label">Figure 1 — High-level system architecture</p>
+  </div>
+
+  <h3>Component Responsibilities</h3>
+  <table>
+    <tr><th>File</th><th>Role</th><th>Key Outputs</th></tr>
+    <tr><td><code>main.py</code></td><td>HTTP entrypoint, orchestration, session management</td><td>JSON API response</td></tr>
+    <tr><td><code>analyzer.py</code></td><td>Parse message → structured intent dict</td><td>intent, budget, category, order_ref</td></tr>
+    <tr><td><code>intents.py</code></td><td>Keyword rules, policy text, category map</td><td>INTENTS, POLICY_REPLIES, CATEGORY_MAP</td></tr>
+    <tr><td><code>db.py</code></td><td>Read-only DB access (SQLite + MySQL)</td><td>product list, order dict</td></tr>
+    <tr><td><code>responder.py</code></td><td>Format intent + data → reply text</td><td>reply string, products list</td></tr>
+    <tr><td><code>session.py</code></td><td>Per-conversation state, handoff counter</td><td>session dict (in-memory)</td></tr>
+  </table>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     3. MESSAGE FLOW
+═════════════════════════════════════════════════════════ -->
+<section id="flow" class="page-break">
+  <h2><span class="num">03</span>Message Processing Flow</h2>
+
+  <p>
+    Every customer message follows the same pipeline from the moment it arrives
+    at the API to the moment a reply is returned.
+  </p>
+
+  <div class="diagram-wrap">
+    <div class="mermaid">
+sequenceDiagram
+    participant C as 💬 Customer
+    participant F as 🚀 FastAPI
+    participant S as 💾 Session
+    participant A as 🧠 Analyzer
+    participant D as 🗄️ Database
+    participant R as 📝 Responder
+
+    C->>+F: POST /analyze {message, conversation_id}
+    F->>S: get(conversation_id)
+    S-->>F: {unknown_count, last_intent, ...}
+    F->>+A: detect_intent(message)
+    Note over A: 1. Keyword matching<br/>2. Budget extraction<br/>3. Category detection<br/>4. UUID detection
+    A-->>-F: {intent, budget, category, order_ref}
+    alt unknown_count ≥ 2
+        F->>F: Override intent → "handoff"
+    end
+    alt intent = order_lookup
+        F->>+D: lookup_order(uuid)
+        D-->>-F: order dict / None
+    else intent in PRODUCT_INTENTS
+        F->>+D: search_products(intent_result)
+        D-->>-F: products[]
+    end
+    F->>+R: build_reply(intent_result, products, order)
+    R-->>-F: {reply, products}
+    F->>S: update(cid, last_intent, unknown_count, ...)
+    F-->>-C: {reply, products, intent, conversation_id}
+    </div>
+    <p class="diagram-label">Figure 2 — Message processing sequence diagram</p>
+  </div>
+
+  <h3>Intent Resolution Order</h3>
+  <p>The analyzer resolves intent using four sequential rules — the first rule that matches wins:</p>
+  <ol>
+    <li><strong>Keyword matching</strong> — iterates the INTENTS dict top-to-bottom; first match wins</li>
+    <li><strong>Budget fallback</strong> — if no intent matched but a price number was found → <code>budget</code></li>
+    <li><strong>Category override</strong> — if a product-type word found (clothing, sports, kitchen) → <code>category</code></li>
+    <li><strong>UUID override</strong> — if a UUID is present anywhere in the message → <code>order_lookup</code></li>
+  </ol>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     4. COMPONENTS
+═════════════════════════════════════════════════════════ -->
+<section id="components">
+  <h2><span class="num">04</span>Component Reference</h2>
+
+  <h3>analyzer.py — Intent &amp; Entity Extraction</h3>
+  <p>Converts a raw string into a structured intent dict. Uses spaCy (if installed) for tokenization and lemmatization; falls back to a regex tokenizer that supports both Latin and Thai script.</p>
+  <div class="card">
+    <strong>Key functions:</strong>
+    <ul style="margin-top:8px">
+      <li><code>detect_intent(message)</code> — main entry point, returns the full intent dict</li>
+      <li><code>_extract_budget(message)</code> — parses "under ฿1500", "1.5k", "500 baht"</li>
+      <li><code>_extract_category(tokens, message)</code> — maps words like "clothing" → DB type value</li>
+      <li><code>_extract_order_ref(message)</code> — finds a UUID pattern anywhere in the text</li>
+      <li><code>_is_negated(tokens, keyword)</code> — detects "I don't want a gift" patterns</li>
+    </ul>
+  </div>
+
+  <h3>db.py — Data Access Layer</h3>
+  <p>Provides a unified API over two backends. SQLite is used in development; MySQL activates automatically when <code>DB_HOST</code> is set. Every query passes through <code>_ensure_readonly()</code> before execution.</p>
+  <div class="card">
+    <strong>Public functions:</strong>
+    <ul style="margin-top:8px">
+      <li><code>search_products(intent_result, limit=3)</code> — dispatches to correct backend</li>
+      <li><code>lookup_order(order_ref)</code> — queries orders table by UUID (MySQL only)</li>
+      <li><code>backend_name()</code> — returns "mysql" or "sqlite"</li>
+    </ul>
+  </div>
+
+  <h3>responder.py — Reply Builder</h3>
+  <p>Takes the intent dict + product/order data and formats a markdown-ready string. The browser UI applies its own rich rendering on top of this text using the <code>products</code> JSON array.</p>
+
+  <h3>session.py — Conversation Memory</h3>
+  <p>A plain Python dict keyed by <code>conversation_id</code>. Entries expire after 30 minutes of inactivity. Tracks <code>unknown_count</code> — when it reaches 2, <code>main.py</code> overrides the intent to <code>handoff</code> and resets the counter.</p>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     5. INTENTS
+═════════════════════════════════════════════════════════ -->
+<section id="intents" class="page-break">
+  <h2><span class="num">05</span>Supported Intents</h2>
+
+  <table>
+    <tr><th>Intent</th><th>Trigger Examples</th><th>DB Query</th><th>Reply Type</th></tr>
+    <tr>
+      <td><code>greeting</code></td>
+      <td>"hi", "hello", "สวัสดี"</td>
+      <td><span class="badge">None</span></td>
+      <td>Welcome message</td>
+    </tr>
+    <tr>
+      <td><code>order_lookup</code></td>
+      <td>"check order &lt;uuid&gt;", "where is my order"</td>
+      <td><span class="badge blue">orders</span></td>
+      <td>Status card</td>
+    </tr>
+    <tr>
+      <td><code>gift</code></td>
+      <td>"birthday present", "surprise", "ของขวัญ"</td>
+      <td><span class="badge blue">products</span></td>
+      <td>Product list</td>
+    </tr>
+    <tr>
+      <td><code>budget</code></td>
+      <td>"under ฿500", "cheap", "ถูก"</td>
+      <td><span class="badge blue">products</span></td>
+      <td>Filtered product list</td>
+    </tr>
+    <tr>
+      <td><code>best</code></td>
+      <td>"recommend", "popular", "แนะนำ"</td>
+      <td><span class="badge blue">products</span></td>
+      <td>Top-rated list</td>
+    </tr>
+    <tr>
+      <td><code>category</code></td>
+      <td>"show me clothing", "sports gear", "kitchen"</td>
+      <td><span class="badge blue">products by type</span></td>
+      <td>Category list</td>
+    </tr>
+    <tr>
+      <td><code>product_search</code></td>
+      <td>"I'm looking for...", "find X", "need Y"</td>
+      <td><span class="badge blue">products</span></td>
+      <td>Search results</td>
+    </tr>
+    <tr>
+      <td><code>shipping</code></td>
+      <td>"do you deliver?", "track", "ส่ง"</td>
+      <td><span class="badge">None</span></td>
+      <td>Policy text</td>
+    </tr>
+    <tr>
+      <td><code>returns</code></td>
+      <td>"refund", "exchange", "คืนสินค้า"</td>
+      <td><span class="badge">None</span></td>
+      <td>Policy text</td>
+    </tr>
+    <tr>
+      <td><code>payment</code></td>
+      <td>"Visa", "how to pay", "จ่าย"</td>
+      <td><span class="badge">None</span></td>
+      <td>Policy text</td>
+    </tr>
+    <tr>
+      <td><code>handoff</code></td>
+      <td>(auto — 2× unknown in a row)</td>
+      <td><span class="badge">None</span></td>
+      <td>Human escalation</td>
+    </tr>
+  </table>
+
+  <div class="callout">
+    <strong>Note on category detection:</strong> Categories map directly to the <code>type</code> column
+    in the MySQL <code>products</code> table. Current values are <code>clothing</code>, <code>kitchen</code>,
+    <code>sports</code>, and <code>other</code>. New categories can be added to <code>CATEGORY_MAP</code>
+    in <code>intents.py</code> without touching any other file.
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     6. DATABASE
+═════════════════════════════════════════════════════════ -->
+<section id="database">
+  <h2><span class="num">06</span>Database Design</h2>
+
+  <p>
+    The bot accesses two tables from the existing <code>abona_shop</code> MySQL database
+    — <code>products</code> and <code>orders</code>. It never writes to either.
+  </p>
+
+  <h3>Products Table (read)</h3>
+  <table>
+    <tr><th>Column</th><th>Type</th><th>Used for</th></tr>
+    <tr><td><code>id</code></td><td>varchar(36) UUID</td><td>Unique identifier</td></tr>
+    <tr><td><code>name</code></td><td>varchar(512)</td><td>Display name in replies</td></tr>
+    <tr><td><code>image</code></td><td>varchar(512)</td><td>Relative path for product card image</td></tr>
+    <tr><td><code>price_cents</code></td><td>int</td><td>Budget filtering; formatted as ฿X,XXX</td></tr>
+    <tr><td><code>stars</code></td><td>decimal(3,2)</td><td>Sorting (ASC — most are 0 until reviewed)</td></tr>
+    <tr><td><code>rating_count</code></td><td>int</td><td>Secondary sort column (aliased → review_count)</td></tr>
+    <tr><td><code>type</code></td><td>varchar(50)</td><td>Category filter: clothing / kitchen / sports / other</td></tr>
+    <tr><td><code>keywords</code></td><td>longtext (JSON array)</td><td>Free-text and gift keyword search</td></tr>
+    <tr><td><code>is_active</code></td><td>tinyint(1)</td><td>Only active=1 products are shown</td></tr>
+  </table>
+
+  <h3>Orders Table (read)</h3>
+  <table>
+    <tr><th>Column</th><th>Type</th><th>Used for</th></tr>
+    <tr><td><code>id</code></td><td>varchar(36) UUID</td><td>Order lookup key (user provides from email)</td></tr>
+    <tr><td><code>status</code></td><td>enum</td><td>pending / paid / processing / shipped / delivered / cancelled / refunded</td></tr>
+    <tr><td><code>total_cents</code></td><td>int</td><td>Displayed as ฿X,XXX.XX</td></tr>
+    <tr><td><code>shipping_city</code></td><td>varchar(100)</td><td>Shipping destination summary</td></tr>
+    <tr><td><code>shipping_country</code></td><td>varchar(100)</td><td>Shipping destination summary</td></tr>
+    <tr><td><code>created_at</code></td><td>timestamp</td><td>Order date display</td></tr>
+  </table>
+
+  <h3>Dual Backend</h3>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+graph LR
+    ENV{DB_HOST set?}
+    ENV -->|"Yes"| MySQL["🗄️ MySQL\nabona_shop\n(production)"]
+    ENV -->|"No"| SQLite["🗄️ SQLite\nabona_test.db\n(auto-seeded dev)"]
+    MySQL --> Guard["_ensure_readonly()"]
+    SQLite --> Guard
+    Guard --> Query["Parameterised SELECT"]
+
+    style MySQL fill:#0ea5e9,color:#fff,stroke:#0284c7
+    style SQLite fill:#64748b,color:#fff,stroke:#475569
+    style Guard fill:#e11d48,color:#fff,stroke:#be123c
+    </div>
+    <p class="diagram-label">Figure 3 — Database backend selection</p>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     7. SESSION
+═════════════════════════════════════════════════════════ -->
+<section id="session" class="page-break">
+  <h2><span class="num">07</span>Session Management &amp; Admin Handoff</h2>
+
+  <p>
+    Each conversation is tracked by a <code>conversation_id</code> UUID. If the client
+    (browser or Node.js) doesn't supply one, the bot generates it and returns it in the
+    response so subsequent messages can be correlated.
+  </p>
+
+  <h3>Session Data Per Conversation</h3>
+  <table>
+    <tr><th>Field</th><th>Type</th><th>Purpose</th></tr>
+    <tr><td><code>last_intent</code></td><td>str</td><td>Most recent detected intent</td></tr>
+    <tr><td><code>last_products</code></td><td>list</td><td>Products returned in last reply</td></tr>
+    <tr><td><code>last_budget</code></td><td>float</td><td>Budget from last message</td></tr>
+    <tr><td><code>last_category</code></td><td>str</td><td>Category from last message</td></tr>
+    <tr><td><code>unknown_count</code></td><td>int</td><td>Consecutive unrecognised messages</td></tr>
+    <tr><td><code>ts</code></td><td>float</td><td>Unix timestamp of last activity (TTL: 30 min)</td></tr>
+  </table>
+
+  <h3>Admin Handoff Logic</h3>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+flowchart TD
+    A[Message received] --> B{Intent detected?}
+    B -->|"known intent"| C[Reset unknown_count to 0]
+    B -->|"unknown"| D[Increment unknown_count]
+    D --> E{unknown_count >= 2?}
+    E -->|"No"| F[Return fallback reply]
+    E -->|"Yes"| G[Override intent → 'handoff']
+    G --> H[Reset unknown_count to 0]
+    H --> I["Reply: 🙋 Human agent joining…"]
+    C --> J[Normal reply]
+    F --> J
+
+    style G fill:#e11d48,color:#fff,stroke:#be123c
+    style I fill:#e11d48,color:#fff,stroke:#be123c
+    </div>
+    <p class="diagram-label">Figure 4 — Admin handoff escalation flow</p>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     8. API
+═════════════════════════════════════════════════════════ -->
+<section id="api">
+  <h2><span class="num">08</span>API Reference</h2>
+
+  <h3>GET /</h3>
+  <p>Health check endpoint. Returns service info and active DB backend.</p>
+  <pre><code>{
+  "service":    "Abona AI Bot",
+  "version":    "2.0.0",
+  "status":     "ok",
+  "db_backend": "mysql",
+  "endpoints":  ["POST /analyze"]
+}</code></pre>
+
+  <h3>POST /analyze</h3>
+  <p>Main bot endpoint. Accepts a customer message and returns a reply.</p>
+
+  <strong>Request body:</strong>
+  <pre><code>{
+  "message":          "show me clothing under 1000",   // required
+  "conversation_id":  "uuid-string",                   // optional — auto-generated if omitted
+  "force_auto_reply": false                            // optional — triggers admin_away reply
+}</code></pre>
+
+  <strong>Response:</strong>
+  <pre><code>{
+  "reply":           "🛍 Here's what we have in Clothing &amp; Fashion: ...",
+  "products": [
+    {
+      "id":           "02e3a47e-...",
+      "name":         "Women's Two Strap Buckle Sandals - Tan",
+      "image":        "images/products/sandals-tan.jpg",
+      "price_cents":  79900,
+      "price_baht":   799.0,
+      "stars":        0.00,
+      "review_count": 0,
+      "type":         "clothing",
+      "tags":         "[\"clothing\",\"women\",\"sandals\"]"
+    }
+  ],
+  "intent":          "category",
+  "budget":          1000.0,
+  "conversation_id": "uuid-string"
+}</code></pre>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     9. SECURITY
+═════════════════════════════════════════════════════════ -->
+<section id="security">
+  <h2><span class="num">09</span>Security Design</h2>
+
+  <h3>Read-Only Protection (Two Layers)</h3>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">🛡️</div>
+      <h4>Layer 1 — Database User</h4>
+      <p>The <code>aibot_readonly</code> MySQL user has only <code>GRANT SELECT</code>. MySQL rejects any INSERT, UPDATE, or DELETE before it even reaches Python.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔍</div>
+      <h4>Layer 2 — Code Guard</h4>
+      <p><code>_ensure_readonly(sql)</code> inspects every SQL string before execution. Any forbidden keyword raises <code>WriteAttemptedError</code> immediately.</p>
+    </div>
+  </div>
+
+  <h3>SQL Injection Prevention</h3>
+  <p>All user-provided values (message tokens, budget, order UUID) are passed as parameterised query arguments — never interpolated into SQL strings. Both the MySQL connector and the SQLite library handle escaping automatically.</p>
+
+  <h3>CORS Policy</h3>
+  <p>The API currently allows all origins (<code>*</code>) to support standalone testing via <code>file://</code>. Before production deployment, this should be restricted to the Abona domain.</p>
+
+  <div class="callout">
+    <strong>Order Privacy:</strong> Order lookup requires the full UUID from the customer's confirmation email. Since UUIDs are 128-bit random values, the search space makes enumeration attacks impractical. Future integration should add authentication to confirm the requesting user owns the order.
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     10. SHOWCASE
+═════════════════════════════════════════════════════════ -->
+<section id="showcase" class="page-break">
+  <h2><span class="num">10</span>Feature Showcase</h2>
+
+  <div class="screenshot-wrap">
+    <img src="image.png" alt="Abona Bot test chat UI showing product cards and returns policy" />
+    <p class="screenshot-caption">
+      Figure 5 — Browser test UI: "return policy" triggers an instant policy reply;
+      "show me clothing" returns scrollable product cards from the live MySQL database.
+    </p>
+  </div>
+
+  <h3>Demonstrated in the Screenshot</h3>
+  <ul>
+    <li><strong>Return policy</strong> — instant static reply with no DB lookup</li>
+    <li><strong>Category browsing</strong> — "show me clothing" → filtered by <code>type = 'clothing'</code></li>
+    <li><strong>Product cards</strong> — each card shows emoji, product name, price in ฿, star rating, and category badge</li>
+    <li><strong>Intent labels</strong> — every bot reply shows the detected intent (<code>· returns</code>, <code>· category</code>)</li>
+    <li><strong>DB indicator</strong> — header shows <strong>db: mysql</strong> confirming live data is used</li>
+  </ul>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     11. INTEGRATION
+═════════════════════════════════════════════════════════ -->
+<section id="integration">
+  <h2><span class="num">11</span>Integration Plan with Abona</h2>
+
+  <p>
+    The bot is purpose-built to slot into the existing Abona e-commerce platform
+    with minimal changes to the Node.js backend and <strong>zero changes</strong> to the React frontend.
+  </p>
+
+  <h3>Current vs. Future Architecture</h3>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+graph TB
+    subgraph NOW["Current State — Standalone"]
+        TC["🌐 test_chat.html\nbrowser UI"]
+        BOT1["🤖 AI Bot\nPython :8000"]
+        DB1["🗄️ MySQL\nabona_shop"]
+        TC -->|"POST /analyze"| BOT1
+        BOT1 -->|"SELECT"| DB1
+    end
+
+    subgraph FUTURE["Future State — Integrated with Abona"]
+        REACT["⚛️ React Frontend\nAbona Shop"]
+        NODE["🟢 Node.js Backend\nExpress :5000"]
+        BOT2["🤖 AI Bot\nPython :8000"]
+        DB2["🗄️ MySQL\nabona_shop"]
+        REACT <-->|"WebSocket"| NODE
+        NODE -->|"POST /analyze"| BOT2
+        BOT2 -->|"SELECT"| DB2
+        NODE -->|"CRUD"| DB2
+    end
+
+    style BOT1 fill:#e11d48,color:#fff,stroke:#be123c
+    style BOT2 fill:#e11d48,color:#fff,stroke:#be123c
+    </div>
+    <p class="diagram-label">Figure 6 — Integration architecture: standalone → integrated</p>
+  </div>
+
+  <h3>Integration Steps (Node.js Side)</h3>
+  <ol>
+    <li>Add <code>BOT_URL=http://localhost:8000</code> to <code>backend/.env</code></li>
+    <li>In <code>backend/routes/chat.js</code>, on every <code>customer:message</code> socket event:</li>
+  </ol>
+  <pre><code>// Immediate @abona trigger
+if (message.includes('@abona')) {
+  const data = await fetch(`${BOT_URL}/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, conversation_id: conversationId }),
+  }).then(r => r.json());
+
+  socket.emit('bot:message', data);   // reply, products, intent, conversation_id
+}
+
+// 30-second admin-away timer
+const awayTimer = setTimeout(async () => {
+  const data = await fetch(`${BOT_URL}/analyze`, {
+    method: 'POST',
+    body: JSON.stringify({ message, force_auto_reply: true }),
+  }).then(r => r.json());
+  socket.emit('bot:message', data);
+}, 30_000);
+
+// Cancel the timer when a human admin replies
+socket.on('admin:message', () => clearTimeout(awayTimer));</code></pre>
+
+  <div class="callout">
+    <strong>No frontend changes needed.</strong> The bot's response shape
+    <code>{ reply, products, intent, budget, conversation_id }</code>
+    maps directly to what the Abona React chat component already renders.
+    Products are passed as a structured list so the frontend can render
+    cards with images, prices, and links to the product detail page.
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     12. ROADMAP
+═════════════════════════════════════════════════════════ -->
+<section id="roadmap">
+  <h2><span class="num">12</span>Future Roadmap</h2>
+
+  <table>
+    <tr><th>Feature</th><th>Priority</th><th>Notes</th></tr>
+    <tr>
+      <td>Authenticate order lookups</td>
+      <td><span class="badge">High</span></td>
+      <td>Verify the requesting user owns the order (pass JWT from Node.js)</td>
+    </tr>
+    <tr>
+      <td>Follow-up context ("show me more like that")</td>
+      <td><span class="badge">High</span></td>
+      <td>Use <code>last_products</code> / <code>last_category</code> already stored in session</td>
+    </tr>
+    <tr>
+      <td>spaCy lemmatization</td>
+      <td><span class="badge yellow">Medium</span></td>
+      <td>Better Thai + English intent matching; install pre-built wheels on Python 3.12</td>
+    </tr>
+    <tr>
+      <td>Promotions / coupon intent</td>
+      <td><span class="badge yellow">Medium</span></td>
+      <td>Query the <code>coupons</code> table; highlight active discount codes</td>
+    </tr>
+    <tr>
+      <td>Wishlist awareness</td>
+      <td><span class="badge green">Low</span></td>
+      <td>Suggest products already on the user's wishlist when recommending</td>
+    </tr>
+    <tr>
+      <td>LLM upgrade (Claude API)</td>
+      <td><span class="badge green">Low</span></td>
+      <td>Replace keyword matching with Claude for open-ended product questions</td>
+    </tr>
+    <tr>
+      <td>Multi-turn memory (Redis)</td>
+      <td><span class="badge green">Low</span></td>
+      <td>Replace in-memory session dict with Redis for horizontal scaling</td>
+    </tr>
+  </table>
+</section>
+
+</div><!-- /container -->
+
+<!-- ════════════════════════════════════════════════════════
+     FOOTER
+═════════════════════════════════════════════════════════ -->
+<footer>
+  <strong>Abona AI Bot — Technical Report v2.0</strong><br/>
+  Prepared by <strong>Hermann N'zi Ngenda</strong> · April 2026<br/>
+  <span style="opacity:.5;font-size:11px;margin-top:6px;display:block">
+    This document is part of the Abona e-commerce platform project.
+    Future versions of this system will be integrated with the Abona Node.js/React application.
+  </span>
+</footer>
+
+<script>
+  // Initialise Mermaid diagrams.
+  // Using 'default' theme — it handles text/background contrast automatically.
+  // Individual nodes are styled pink via `style X fill:#e11d48` in each diagram.
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    themeVariables: {
+      fontSize: '15px',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      lineColor: '#374151',
+      edgeLabelBackground: '#ffffff',
+    }
+  });
+</script>
+</body>
+</html>

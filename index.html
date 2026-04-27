@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Abona AI Bot — Test Chat</title>
+<style>
+  :root {
+    --pink:       #e11d48;
+    --bg:         #fafafa;
+    --ink:        #1f2937;
+    --muted:      #6b7280;
+    --bubble-bot: #fde7ec;
+    --bubble-you: #eef2ff;
+    --card-bg:    #fff;
+    --card-border:#f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .chat {
+    width: 440px;
+    max-width: 95vw;
+    height: 680px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--pink);
+    color: #fff;
+    padding: 14px 18px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #34d399; display: inline-block; margin-right: 6px;
+  }
+  header small { opacity: .8; font-weight: 400; }
+  .settings {
+    padding: 8px 14px;
+    background: #f9fafb;
+    border-bottom: 1px solid #eef2f7;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .settings input[type="text"] {
+    flex: 1;
+    font-family: monospace;
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    min-width: 80px;
+  }
+  .settings label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #log {
+    flex: 1;
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg {
+    max-width: 86%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 14px;
+  }
+  .msg.you  { background: var(--bubble-you); align-self: flex-end;  border-bottom-right-radius: 4px; }
+  .msg.bot  { background: var(--bubble-bot); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.sys  { background: transparent; color: var(--muted); font-style: italic; font-size: 12px; align-self: center; }
+  .who {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .typing {
+    align-self: flex-start;
+    color: var(--muted);
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  /* Product cards */
+  .product-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 0 2px;
+    scrollbar-width: thin;
+  }
+  .product-strip::-webkit-scrollbar { height: 4px; }
+  .product-strip::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+  .product-card {
+    min-width: 130px;
+    max-width: 140px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+  .product-card .card-img {
+    width: 100%;
+    height: 80px;
+    object-fit: cover;
+    background: #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+  .product-card .card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .product-card .card-body {
+    padding: 7px 8px;
+  }
+  .product-card .card-name {
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .product-card .card-price {
+    color: var(--pink);
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .product-card .card-meta {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .product-card .card-type {
+    display: inline-block;
+    background: #f3f4f6;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: capitalize;
+  }
+
+  form {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #eef2f7;
+    background: #fff;
+  }
+  input[type="text"].composer {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 22px;
+    outline: none;
+    font-size: 14px;
+  }
+  input[type="text"].composer:focus { border-color: var(--pink); }
+  button {
+    background: var(--pink);
+    color: #fff;
+    border: none;
+    padding: 0 18px;
+    border-radius: 22px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  strong { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="chat">
+  <header>
+    <div><span class="dot"></span>Abona Bot <small>— test mode</small></div>
+    <small id="backendLabel">checking…</small>
+  </header>
+
+  <div class="settings">
+    <label>Bot:</label>
+    <input id="botUrl" type="text" value="http://localhost:8000" style="flex:2" />
+    <label>Img base:</label>
+    <input id="imgBase" type="text" placeholder="http://localhost:3000" style="flex:2"
+           title="Base URL for product images (leave blank to show emoji)" />
+    <label title="Simulates the 30s admin-away auto-reply">
+      <input id="autoReply" type="checkbox" />
+      30s auto
+    </label>
+  </div>
+
+  <div id="log"></div>
+
+  <form id="composer">
+    <input class="composer" id="input" type="text"
+           placeholder='Try: "show me clothing" or "@abona gift"' autocomplete="off" />
+    <button type="submit" id="send">Send</button>
+  </form>
+</div>
+
+<script>
+const log         = document.getElementById('log');
+const form        = document.getElementById('composer');
+const input       = document.getElementById('input');
+const sendBtn     = document.getElementById('send');
+const botUrl      = document.getElementById('botUrl');
+const imgBase     = document.getElementById('imgBase');
+const autoReply   = document.getElementById('autoReply');
+const backendLabel = document.getElementById('backendLabel');
+
+// Stable conversation ID for the duration of this page session.
+let conversationId = sessionStorage.getItem('abona_cid');
+if (!conversationId) {
+  conversationId = crypto.randomUUID();
+  sessionStorage.setItem('abona_cid', conversationId);
+}
+
+let autoTimer = null;
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function render(text) {
+  return escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
+function formatBaht(cents) {
+  return '฿' + (cents / 100).toLocaleString('th-TH', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+}
+
+const TYPE_EMOJI = {
+  clothing: '👗', kitchen: '🍳', sports: '🏃', other: '🛍',
+  fragrance: '🌸', perfume: '🌸', candle: '🕯', bath: '🛁',
+  body: '💆', skincare: '🧴', home: '🏠', gift: '🎁',
+};
+
+function buildProductCard(p) {
+  const card   = document.createElement('div');
+  card.className = 'product-card';
+
+  const imgBox = document.createElement('div');
+  imgBox.className = 'card-img';
+
+  const base = (imgBase.value || '').replace(/\/+$/, '');
+  if (base && p.image) {
+    const img = document.createElement('img');
+    img.src = base + '/' + p.image;
+    img.alt = p.name;
+    img.onerror = () => {
+      imgBox.removeChild(img);
+      imgBox.textContent = TYPE_EMOJI[p.type] || '🛍';
+    };
+    imgBox.appendChild(img);
+  } else {
+    imgBox.textContent = TYPE_EMOJI[p.type] || '🛍';
+  }
+
+  const body  = document.createElement('div');
+  body.className = 'card-body';
+
+  const name  = document.createElement('div');
+  name.className = 'card-name';
+  name.textContent = p.name;
+
+  const price = document.createElement('div');
+  price.className = 'card-price';
+  price.textContent = formatBaht(p.price_cents || 0);
+
+  const meta  = document.createElement('div');
+  meta.className = 'card-meta';
+  const stars = parseFloat(p.stars) || 0;
+  const reviews = p.review_count || 0;
+  meta.textContent = `⭐ ${stars.toFixed(1)}${reviews ? ` · ${reviews} reviews` : ''}`;
+
+  const type  = document.createElement('span');
+  type.className = 'card-type';
+  type.textContent = p.type || 'product';
+
+  body.appendChild(name);
+  body.appendChild(price);
+  body.appendChild(meta);
+  body.appendChild(type);
+  card.appendChild(imgBox);
+  card.appendChild(body);
+  return card;
+}
+
+function addMessage(who, text, cls, products) {
+  const wrapper = document.createElement('div');
+  wrapper.style.display = 'flex';
+  wrapper.style.flexDirection = 'column';
+  wrapper.style.alignItems = cls === 'you' ? 'flex-end' : cls === 'sys' ? 'center' : 'flex-start';
+
+  const row = document.createElement('div');
+  row.className = 'msg ' + cls;
+  if (who) {
+    const w = document.createElement('div');
+    w.className = 'who';
+    w.textContent = who;
+    row.appendChild(w);
+  }
+  const body = document.createElement('div');
+  body.innerHTML = render(text);
+  row.appendChild(body);
+  wrapper.appendChild(row);
+
+  if (products && products.length > 0) {
+    const strip = document.createElement('div');
+    strip.className = 'product-strip';
+    strip.style.maxWidth = '100%';
+    products.forEach(p => strip.appendChild(buildProductCard(p)));
+    wrapper.appendChild(strip);
+  }
+
+  log.appendChild(wrapper);
+  log.scrollTop = log.scrollHeight;
+  return wrapper;
+}
+
+function addTyping() {
+  const row = document.createElement('div');
+  row.className = 'typing';
+  row.textContent = 'Abona Bot is typing…';
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+  return row;
+}
+
+async function callBot(message, forceAutoReply = false) {
+  const url = botUrl.value.replace(/\/+$/, '') + '/analyze';
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message,
+      conversation_id: conversationId,
+      force_auto_reply: forceAutoReply,
+    }),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function checkBackend() {
+  try {
+    const url = botUrl.value.replace(/\/+$/, '') + '/';
+    const res = await fetch(url);
+    const j   = await res.json();
+    backendLabel.textContent = 'db: ' + (j.db_backend || '?');
+  } catch {
+    backendLabel.textContent = '⚠ not connected';
+  }
+}
+botUrl.addEventListener('change', checkBackend);
+checkBackend();
+
+function scheduleAutoReply(lastUserMessage) {
+  if (autoTimer) clearTimeout(autoTimer);
+  if (!autoReply.checked) return;
+  addMessage(null, '⏱ Admin-away timer started (30s)…', 'sys');
+  autoTimer = setTimeout(async () => {
+    const typing = addTyping();
+    try {
+      const data = await callBot(lastUserMessage, true);
+      typing.remove();
+      addMessage('Abona Bot (auto)', data.reply, 'bot');
+    } catch (e) {
+      typing.remove();
+      addMessage('System', 'Auto-reply failed: ' + e.message, 'sys');
+    }
+  }, 30000);
+}
+
+function cancelAutoReply() {
+  if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage('You', text, 'you');
+  input.value = '';
+  sendBtn.disabled = true;
+  cancelAutoReply();
+
+  const typing = addTyping();
+  try {
+    const data  = await callBot(text, false);
+    typing.remove();
+    const label = 'Abona Bot' + (data.intent ? ` · ${data.intent}` : '');
+    addMessage(label, data.reply, 'bot', data.products);
+    scheduleAutoReply(text);
+  } catch (err) {
+    typing.remove();
+    addMessage('System', '⚠ Bot unreachable at ' + botUrl.value + ' — ' + err.message, 'sys');
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+  }
+});
+
+addMessage(null,
+  'Tips:\n• "show me clothing" / "sports gear" — browse by category\n' +
+  '• "check order <your-uuid>" — look up order status\n' +
+  '• "@abona gift under ฿1500" — product recommendations\n' +
+  '• "return policy" / "do you deliver?" — instant answers',
+  'sys');
+</script>
+</body>
+</html>
